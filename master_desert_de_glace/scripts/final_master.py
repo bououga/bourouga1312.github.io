@@ -5,7 +5,7 @@ from scipy.ndimage import minimum_filter1d, uniform_filter1d
 from spectral import stft_process
 W='/tmp/claude-0/s/607509574589/scratchpad/work/'
 db=lambda g:10**(g/20)
-TARGET=-12.8; CEIL=-1.6; TAG=os.environ.get('TAG','C')
+TARGET=-12.8; CEIL=-1.6; TAG=os.environ.get('TAG','v7')
 FC=1000*2**(np.arange(-18,15)/3)  # 16 Hz .. 20 kHz
 
 def ltas(x,sr):
@@ -20,6 +20,8 @@ x,sr=sf.read(W+'pre_v7.wav'); r,_=sf.read(W+'ref.wav'); x=x.astype(np.float64)
 R=norm(ltas(r,sr))
 # cible grave « sûre pour écouteurs » : la référence est abaissée de BASS_OFFSET dB sous 100 Hz, fondu à 0 dB vers 250 Hz
 BASS_OFFSET=float(os.environ.get('BASS_OFFSET','2.5')); GOV_MARGIN=float(os.environ.get('GOV_MARGIN','2.0')); DUCK_DB=float(os.environ.get('DUCK_DB','0.8'))
+# palier de recul du grave sous la voix (v7 : palier 1 ; 0 redonne la v6)
+SUBD=float(os.environ.get('SUBD','1.0'))
 R=R-np.interp(np.log2(FC),[np.log2(100),np.log2(250)],[BASS_OFFSET,0.0],left=BASS_OFFSET,right=0.0)
 extra=json.load(open(W+'eq_extra_'+TAG+'.json')) if len(sys.argv)>1 else [0]*len(FC)
 
@@ -91,6 +93,15 @@ print(f"gouverneur de grave : rapport grave/médiums médian {base:.1f} dB, plaf
 vb=bp(vm,200,4000); Lv,iv=rms_db(vb,0.1); act=np.clip((Lv-(Lv.max()-40))/15,0,1); dk=follow(DUCK_DB*act,0.015,0.18)
 bb2=bp(M,60,250); M=M+(10**(-np.interp(np.arange(len(M)),iv,dk)/20)-1)*bb2
 print(f"recul sous la voix : {DUCK_DB:.1f} dB max sur 60-250 Hz, moyen quand la voix chante {dk[act>0.5].mean():.2f} dB")
+
+# 6c. Recul supplémentaire du grave pendant que la voix chante, par paliers (SUBD) :
+#     1,2 dB par palier sur 25-60 Hz, 0,8 dB sur 60-120 Hz, 0,4 dB sur 120-250 Hz, piloté par la voix seule
+if SUBD>0:
+    dk2=follow(act,0.03,0.25); g2e=np.interp(np.arange(len(M)),iv,dk2)
+    lpz=lambda y,f: signal.sosfiltfilt(signal.butter(2,f,'lp',fs=sr,output='sos'),y)
+    l60=lpz(M,60); l120=lpz(M,120); l250=lpz(M,250)
+    M=M+(10**(-SUBD*1.2*g2e/20)-1)*l60+(10**(-SUBD*0.8*g2e/20)-1)*(l120-l60)+(10**(-SUBD*0.4*g2e/20)-1)*(l250-l120)
+    print(f"recul progressif : palier {SUBD:.1f} -> {SUBD*1.2:.1f} dB sur 25-60 Hz, {SUBD*0.8:.1f} dB sur 60-120 Hz, {SUBD*0.4:.1f} dB sur 120-250 Hz quand la voix chante (moyenne {dk2[act>0.5].mean()*SUBD:.2f})")
 
 # 7. Multibande (LR4 120 Hz / 4 kHz) : plus dense, comme la référence
 def lr4(y,f0,k): s=signal.butter(2,f0,k,fs=sr,output='sos'); return signal.sosfilt(s,signal.sosfilt(s,y))
