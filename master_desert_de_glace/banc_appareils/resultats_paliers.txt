@@ -1,0 +1,27 @@
+# Mesures des paliers (mesure_paliers.py). C = v6 (palier 0), S1 = v7 (palier 1), S2 = palier 2, S3 = palier 3.
+# Voix active : secondes où la voix séparée est à moins de 25 dB de son maximum. Instru seul : plus de 45 dB sous ce maximum.
+
+=== Niveau par bande (dB) par rapport au master actuel C ===
+                voix active                                     |  instru seul
+bandes (Hz)      25-60    60-120   120-250   250-500  500-2000  2000-6000  6000-16000  |     25-60    60-120   120-250
+S1               -0.60     -0.36     -0.14     +0.13     +0.22     +0.20     +0.21  |     +0.03     +0.12     +0.13
+S2               -1.22     -0.73     -0.30     +0.23     +0.40     +0.37     +0.39  |     +0.05     +0.21     +0.23
+S3               -1.84     -1.10     -0.47     +0.32     +0.57     +0.52     +0.55  |     +0.06     +0.30     +0.33
+
+=== Rapport grave(25-120 Hz)/médiums(300-3000 Hz) ===
+  C   : voix active +2.53 dB | instru seul +4.57 dB | LUFS -12.82 | crête -1.76 dBFS
+  S1  : voix active +1.80 dB | instru seul +4.50 dB | LUFS -12.82 | crête -1.76 dBFS
+  S2  : voix active +1.08 dB | instru seul +4.44 dB | LUFS -12.82 | crête -1.76 dBFS
+  S3  : voix active +0.39 dB | instru seul +4.38 dB | LUFS -12.82 | crête -1.76 dBFS
+
+=== Proxy voix doublée (corrélation enveloppe voix / enveloppe 40-100 Hz ; instru naturel +0,057) ===
+  C   : +0.009
+  S1  : +0.008
+  S2  : +0.007
+  S3  : +0.006
+
+=== Codecs (true peak après décodage, dBTP) ===
+  C   : MP3 128k -0.91/0  AAC 128k -0.48/0  AAC 256k -0.93/0  Opus 96k -0.78/0
+  S1  : MP3 128k -1.11/0  AAC 128k -0.12/0  AAC 256k -0.89/0  Opus 96k -0.75/0
+  S2  : MP3 128k -1.10/0  AAC 128k +1.87/50  AAC 256k -1.29/0  Opus 96k -0.57/0
+  S3  : MP3 128k -1.28/0  AAC 128k +0.30/1  AAC 256k -0.15/0  Opus 96k -0.58/0
