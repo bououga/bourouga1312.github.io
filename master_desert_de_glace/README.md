@@ -1,7 +1,7 @@
 # Désert de glace : masters
 
 Dossier `final/` : la version à écouter et à diffuser (MP3 320 kbps et WAV 24 bits, 44,1 kHz).
-Mesures : -12,8 LUFS intégrés, true peak -1,75 dBTP, crête de 11,6 dB, mono-compatible.
+Mesures : -12,8 LUFS intégrés, true peak -1,75 dBTP (-1,45 dBTP après décodage MP3), mono-compatible.
 
 ## Versions
 
@@ -11,23 +11,36 @@ Mesures : -12,8 LUFS intégrés, true peak -1,75 dBTP, crête de 11,6 dB, mono-c
 | v2 | Calée sur le mix de référence « J'me barre » : sub synthétique, EQ en boucle fermée |
 | v3 | Générateurs d'octave sur tout le mix, voix doublée, 96 kHz. Trop marquée |
 | v4 | v2 avec la voix traitée (restauration, correction, émulation TLM 103). Voix trop en avant |
-| final | v2 avec voix traitée en douceur, aigus régénérés sur l'instru seul, voix recalée dans l'instru |
+| v5 | v2 avec voix traitée en douceur, aigus régénérés sur l'instru seul, voix recalée dans l'instru. Grave trop fort sur écouteurs filaires, voix doublée en grave |
+| final | v5 reprise avec nettoyage avant régénération, grave générée depuis l'instru nettoyé seul, grave abaissé de 2,8 dB et contrôlé, voix corrigée par consensus de deux enregistrements |
 
 ## Dossiers
 
 - `final/` : le master retenu.
-- `comparaisons/` : extrait de 14 s (23,5 s à 37,5 s), A = v2, B = final, au même niveau.
+- `comparaisons/` : extrait de 14 s (113 s à 127 s, le passage le plus chargé en grave), A = v5, B = final, au même niveau.
 - `essais_voix/` : essais sur la voix seule (original contre version corrigée).
 - `banc_appareils/` : simulation d'écoute sur 9 classes d'appareils, codecs, voiture, mono.
-- `versions_precedentes/` : v1 à v4.
+- `versions_precedentes/` : v1 à v5.
 - `scripts/` : toute la chaîne. Les chemins `W` et `O` en tête de script sont à adapter.
+
+## Ce qui change dans la version finale
+
+1. Nettoyage avant toute régénération : restauration spectrale de l'instru et de la voix, atténuation des résonances étroites. Les générateurs travaillent ensuite sur une base propre.
+2. Le sub synthétique n'est plus tiré du mix complet mais de l'instru nettoyé seul. Dans v5, la bande 110-200 Hz contenait la voix, et sa descente d'une octave créait un double de la voix dans le grave. Mesure : corrélation entre l'enveloppe de la voix et celle du grave (40-100 Hz) de 0,20 pour v5, 0,05 pour la finale (0,06 pour l'instru naturel seul, 0,02 pour la référence).
+3. Cible de grave abaissée de 2,5 dB sous 100 Hz, un limiteur dynamique de grave (rapport 25-120 Hz sur 300-3000 Hz, 2:1, 4 dB maximum) et un recul de 0,8 dB sur 60-250 Hz quand la voix chante. Le grain d'origine reste : les générateurs s'ajoutent en parallèle, rien n'est remplacé.
+4. Résultat sur la simulation d'écouteurs : charge en grave (25-200 Hz moins 300-3000 Hz) abaissée de 2,8 dB en médiane sur tous les appareils à écouteurs, enceinte Bluetooth et voiture. Variation du grave d'une fenêtre à l'autre inchangée (pas de pompage), plage de niveau resserrée de 23 à 19 dB.
+5. Correction du micro d'ordi : seules les corrections confirmées par deux enregistrements indépendants sont gardées (la voix du morceau et la prise brute « Prise 9 » d'un autre titre, même chaîne d'enregistrement), à 35 %. Sur la prise brute, le bruit de fond est à -76 dB pour une voix à -24 dB : le micro n'est pas bruyant, le défaut est la coloration. Le nettoyage de bruit reste donc très léger.
+
+Trois réglages de grave ont été comparés (A, B, C). C est retenu : même baisse de grave que A et B, et seul à passer tous les codecs sans dépassement (AAC 128 kbps après décodage : -0,48 dBTP, contre +1,2 et +2,7 dBTP pour A et B).
 
 ## Reproduire
 
 1. Séparer la voix : `python3 -m demucs -n htdemucs --two-stems=vocals -o sep2 src.wav`, puis pareil sur la référence.
-2. `final_prep.py` prépare le mélange (voix traitée, instru enrichi).
-3. `final_master.py` (une première fois sans argument, puis avec un argument pour la seconde passe d'EQ).
-4. `banc_appareils.py` contrôle le résultat.
+2. `final_prep.py` prépare le mélange (nettoyage, voix traitée, instru enrichi). Utilise `voc_consensus.json`, produit par `analyse_prises.py`.
+3. `run_master.sh C 2.5 2.0 0.8` lance les deux passes de `final_master.py` (cible de grave, limiteur de grave, recul sous la voix).
+4. `final_export.py` écrit le WAV 24 bits (bruit TPDF), le MP3 320 kbps, l'extrait A/B et le graphique.
+5. `banc_final.py` contrôle le résultat (appareils dont écouteurs filaires, voix doublée, codecs).
+Les anciennes versions sont reproductibles avec `v5_prep.py` et `v5_master.py`.
 
 ## Limites du banc d'appareils
 
